@@ -1,0 +1,5 @@
+# Dados de clientes nunca entram no repositório
+dados.js
+*-demo.html
+*.ics
+*.xlsx
