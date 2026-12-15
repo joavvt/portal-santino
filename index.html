@@ -26,10 +26,10 @@ h2{font-size:17px;font-weight:600;color:var(--ink);margin:0;letter-spacing:-.01e
 .brand img{height:40px;width:auto}
 .brand b{color:var(--acc);font-size:19px;font-weight:700;letter-spacing:-.02em}
 .nav{display:flex;gap:4px;margin:0 auto;height:100%}
-.nav button{display:flex;align-items:center;gap:7px;border:0;background:none;padding:0 11px;white-space:nowrap;color:var(--mut);font-weight:600;cursor:pointer;position:relative;height:100%}
+.nav button{display:flex;align-items:center;gap:6px;border:0;background:none;padding:0 9px;font-size:14px;white-space:nowrap;color:var(--mut);font-weight:600;cursor:pointer;position:relative;height:100%}
 .nav button:hover{color:var(--ink)}
 .nav button.on{color:var(--ink)}
-.nav button.on::after{content:"";position:absolute;left:11px;right:11px;bottom:0;height:2px;background:var(--ink);border-radius:2px}
+.nav button.on::after{content:"";position:absolute;left:9px;right:9px;bottom:0;height:2px;background:var(--ink);border-radius:2px}
 .nav svg,.tabbar svg,.icb svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .nav .cnt{font-size:11px;background:var(--acc);color:#fff;border-radius:99px;padding:0 6px;line-height:17px;font-weight:700}
 .who{display:flex;align-items:center;gap:6px}
@@ -108,6 +108,16 @@ ol.st{margin:0;padding-left:20px}ol.st li{margin:8px 0}
 .dre .rowi.t{font-weight:700;color:var(--ink);background:var(--soft)}
 .dre .rowi.big{font-size:18px;font-weight:700;color:var(--ink)}
 .prods{display:flex;gap:8px;flex-wrap:wrap}
+.week{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.day{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);overflow:hidden;min-width:0}
+.day.hoje{border-color:var(--ink)}
+.day .dh{padding:12px 12px 10px;border-bottom:1px solid var(--line2);cursor:pointer}
+.day .dh b{color:var(--ink);font-size:15px}.day .dh .sub{display:block}
+.day .ev{display:flex;align-items:center;gap:6px;padding:6px 12px;font-size:13px;border-top:1px solid var(--line2)}
+.day .ev:first-of-type{border-top:0}
+.day .ev span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;color:var(--ink)}
+.day .ev.ok span.n{color:var(--sub)}.day .ev.no span.n{text-decoration:line-through;color:var(--sub)}
+@media(max-width:900px){.week{grid-template-columns:1fr}}
 /* login */
 .login{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--soft)}
 .login .box{width:100%;max-width:400px;background:#fff;border-radius:24px;padding:36px 32px;box-shadow:0 8px 40px rgba(0,0,0,.08)}
@@ -230,10 +240,10 @@ const addD=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);retu
 const fone=f=>f?(f.length>=10?'('+f.slice(0,2)+') '+f.slice(2,-4)+'-'+f.slice(-4):f):'';
 const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16));
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
-const IC={inicio:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',caixa:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.900 2.100 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c1.900.7 3.100 2.500 3.500 5.200"/>',plano:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.200"/>',fin:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',ajustes:'<circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 0 0 .3 1.900l.1.100a2 2 0 1 1-2.800 2.800l-.1-.100a1.700 1.700 0 0 0-2.900 1.200V21a2 2 0 1 1-4 0v-.100a1.700 1.700 0 0 0-2.900-1.200l-.1.100a2 2 0 1 1-2.800-2.800l.1-.100a1.700 1.700 0 0 0-1.200-2.900H3a2 2 0 1 1 0-4h.100a1.700 1.700 0 0 0 1.200-2.900l-.1-.100a2 2 0 1 1 2.800-2.800l.1.100a1.700 1.700 0 0 0 2.900-1.200V3a2 2 0 1 1 4 0v.100a1.700 1.700 0 0 0 2.900 1.200l.1-.100a2 2 0 1 1 2.800 2.800l-.1.100a1.700 1.700 0 0 0 1.200 2.900H21a2 2 0 1 1 0 4h-.100a1.700 1.700 0 0 0-1.500 1z"/>',analise:'<path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/>',ajuda:'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.300a2.600 2.600 0 0 1 5 .9c0 1.700-2.500 2.200-2.500 3.800M12 17.200v.100"/>',mais:'<circle cx="5" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="19" cy="12" r="1.300"/>'};
+const IC={inicio:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',caixa:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.900 2.100 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c1.900.7 3.100 2.500 3.500 5.200"/>',plano:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.200"/>',fin:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',ajustes:'<circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 0 0 .3 1.900l.1.100a2 2 0 1 1-2.800 2.800l-.1-.100a1.700 1.700 0 0 0-2.900 1.200V21a2 2 0 1 1-4 0v-.100a1.700 1.700 0 0 0-2.900-1.200l-.1.100a2 2 0 1 1-2.800-2.800l.1-.100a1.700 1.700 0 0 0-1.200-2.900H3a2 2 0 1 1 0-4h.100a1.700 1.700 0 0 0 1.200-2.900l-.1-.100a2 2 0 1 1 2.800-2.800l.1.100a1.700 1.700 0 0 0 2.900-1.200V3a2 2 0 1 1 4 0v.100a1.700 1.700 0 0 0 2.900 1.200l.1-.100a2 2 0 1 1 2.800 2.800l-.1.100a1.700 1.700 0 0 0 1.200 2.900H21a2 2 0 1 1 0 4h-.100a1.700 1.700 0 0 0-1.500 1z"/>',agenda:'<rect x="3" y="4.500" width="18" height="16" rx="2"/><path d="M3 9.500h18M8 3v3M16 3v3"/>',analise:'<path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/>',ajuda:'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.300a2.600 2.600 0 0 1 5 .9c0 1.700-2.500 2.200-2.500 3.800M12 17.200v.100"/>',mais:'<circle cx="5" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="19" cy="12" r="1.300"/>'};
 const ic=k=>`<svg viewBox="0 0 24 24">${IC[k]}</svg>`;
-const TABS=[['inicio','Início'],['caixa','Caixa do dia'],['clientes','Clientes'],['analise','Análise'],['plano','Plano 2027'],['fin','Financeiro'],['ajustes','Ajustes'],['ajuda','Como usar']];
-let tab=(location.hash.slice(1)||'inicio'), dia=HOJE, fb='T', fst='Em risco', finTab='desp', mesD=HOJE.slice(0,7), openMsg=null;
+const TABS=[['inicio','Início'],['caixa','Caixa do dia'],['agenda','Agenda'],['clientes','Clientes'],['analise','Análise'],['plano','Plano 2027'],['fin','Financeiro'],['ajustes','Ajustes'],['ajuda','Como usar']];
+let tab=(location.hash.slice(1)||'inicio'), dia=HOJE, fb='T', fst='Em risco', finTab='desp', mesD=HOJE.slice(0,7), openMsg=null, sem=null;
 if(!TABS.some(t=>t[0]===tab))tab='inicio';
 let logged=!ONLINE&&sessionStorage.getItem('santino.auth')==='1';
 const nomeU=()=>perfil?perfil.nome:'Romário';
@@ -335,6 +345,23 @@ function vAnalise(){const S25=serie('2025'),S26=serie('2026'),at=D.cli.filter(c=
   <div class="panel"><div class="ph"><h2>2026 por barbeiro</h2></div><div class="pb">${lineChart([{n:'Romário',v:S26.slice(0,FECH+1).map(x=>x.R),c:'#222222'},{n:'Bully',v:S26.slice(0,FECH+1).map(x=>x.B),c:'#3D6BE8'}],MES.slice(0,FECH+1),'Atendimentos de 2026 por barbeiro')}</div></div>
  </div>
  <p class="sub">Faturamento, ticket e forma de pagamento entram aqui quando o caixa do dia estiver sendo lançado. Hoje a análise usa a contagem de horários das agendas.</p>`}
+const segunda=s=>{const d=new Date(s+'T12:00:00'),w=(d.getDay()+6)%7;return addD(s,-w)};
+const valorEv=e=>{const l=S.lanc[e.id];if(l&&l.pg)return l.pg==='Faltou'?0:(Number(l.v)||0);return (e.s?e.v:S.cfg.precos['Corte'])+(ehNovo(e)?S.cfg.extraNovoR:0)};
+function vAgenda(){if(!sem)sem=segunda(HOJE);const dias=[0,1,2,3,4,5].map(i=>addD(sem,i)),f=e=>fb==='T'||e.b===fb;
+ const porDia=dias.map(d=>doDia(d).filter(f)),todos=porDia.flat(),soma=a=>a.reduce((t,e)=>t+valorEv(e),0);
+ const feito=e=>{const l=S.lanc[e.id];return l&&l.pg&&l.pg!=='Faltou'},real=todos.filter(feito);
+ const fut=D.ev.filter(e=>e.d>=HOJE).map(e=>Object.assign({id:evId(e)},e)).filter(f).filter(e=>!(S.lanc[e.id]&&S.lanc[e.id].pg)),ult=fut.length?fut[fut.length-1].d:null;
+ const cnt=b=>todos.filter(e=>e.b===b).length;
+ return head('Agenda',`Semana de ${fmtD(dias[0]).slice(0,5)} a ${fmtD(dias[5])}`,`<div class="form"><div class="seg">${[['T','Todos'],['R','Romário'],['B','Bully']].map(x=>`<button class="${fb===x[0]?'on':''}" data-a="fb" data-v="${x[0]}">${x[1]}</button>`).join('')}</div><button class="btn" data-a="sem" data-n="-7" aria-label="Semana anterior">‹</button><button class="btn" data-a="sem" data-n="0">Hoje</button><button class="btn" data-a="sem" data-n="7" aria-label="Próxima semana">›</button></div>`)+`
+ <div class="panel stats mb">
+  <div class="stat"><div class="l">Agendamentos na semana</div><div class="v">${todos.length}</div><div class="d">Romário ${cnt('R')} · Bully ${cnt('B')}</div></div>
+  <div class="stat"><div class="l">Receita planejada na semana</div><div class="v">${brl(soma(todos))}</div><div class="d">pelo preço de tabela de cada horário</div></div>
+  <div class="stat"><div class="l">Já lançado na semana</div><div class="v">${brl(soma(real))}</div><div class="d">${real.length} de ${todos.length} atendimentos</div></div>
+  <div class="stat"><div class="l">A entrar, de hoje em diante</div><div class="v">${brl(soma(fut))}</div><div class="d">${fut.length} horários marcados${ult?' até '+fmtD(ult).slice(0,5):''}</div></div>
+ </div>
+ <div class="week">${dias.map((d,i)=>{const l=porDia[i];return `<div class="day ${d===HOJE?'hoje':''}"><div class="dh" data-a="irdia" data-d="${d}" title="Abrir o caixa deste dia"><b>${WD[new Date(d+'T12:00:00').getDay()].slice(0,3)} ${fmtD(d).slice(0,5)}</b><span class="sub">${l.length} horário${l.length===1?'':'s'} · ${brl(soma(l))}</span></div>
+  ${l.map(e=>{const x=S.lanc[e.id]||{},c=x.pg==='Faltou'?'no':x.pg?'ok':'';return `<div class="ev ${c}"><span class="num mut">${esc(e.h)}</span><span class="n" title="${esc(e.n)}">${esc(e.n)}</span><i class="dot ${e.b}" title="${BAR[e.b]}"></i></div>`}).join('')||'<div class="ev"><span class="sub">livre</span></div>'}</div>`}).join('')}</div>
+ <p class="sub" style="margin-top:14px">Horário marcado à mão, sem serviço, conta como corte (${brl(S.cfg.precos['Corte'])}). Riscado é falta; cinza já foi lançado. Toca no dia para abrir o caixa dele.</p>`}
 const PG=['Pix','Dinheiro','Débito','Crédito'], PGX=['Mensal','Descontar','Faltou'];
 function vCaixa(){const vd=vendasDe(x=>x.d===dia),r=resumoDia(dia),list=r.all.filter(e=>fb==='T'||e.b===fb);
  let h=head('Caixa do dia',wdOf(dia)+', '+fmtD(dia),`<div class="form"><button class="btn" data-a="dia" data-n="-1" aria-label="Dia anterior">‹</button><input type="date" id="dia" value="${dia}"><button class="btn" data-a="dia" data-n="1" aria-label="Próximo dia">›</button></div>`)+`
@@ -438,14 +465,14 @@ function vAjuda(){const b=(t,l)=>`<div class="panel"><div class="ph"><h2>${t}</h
  ${b('Uma vez por mês: olhar o plano',['Abre <b>Plano 2027</b>.','Compara o realizado do mês com a meta e com o acumulado do ano.','No fim de cada trimestre, a linha cinza mostra se o trimestre fechou.'])}</div>`}
 
 /* ---------- casca ---------- */
-const VIEWS={analise:vAnalise,inicio:vInicio,caixa:vCaixa,clientes:vClientes,plano:vPlano,fin:vFin,ajustes:vAjustes,ajuda:vAjuda};
+const VIEWS={agenda:vAgenda,analise:vAnalise,inicio:vInicio,caixa:vCaixa,clientes:vClientes,plano:vPlano,fin:vFin,ajustes:vAjustes,ajuda:vAjuda};
 function shell(){const n=chamaveis('Em risco').length;
  return `<header class="top"><div class="in"><div class="brand" data-go="inicio"><img src="${LOGO}" alt=""><b>Santino</b></div>
- <nav class="nav">${TABS.slice(0,6).map(t=>`<button class="${t[0]===tab?'on':''}" data-go="${t[0]}">${ic(t[0])}${t[1]}${t[0]==='clientes'&&n&&tab!=='clientes'?`<span class="cnt">${n}</span>`:''}</button>`).join('')}</nav>
+ <nav class="nav">${TABS.slice(0,7).map(t=>`<button class="${t[0]===tab?'on':''}" data-go="${t[0]}">${ic(t[0])}${t[1]}${t[0]==='clientes'&&n&&tab!=='clientes'?`<span class="cnt">${n}</span>`:''}</button>`).join('')}</nav>
  <div class="who"><button class="icb ${tab==='ajuda'?'on':''}" data-go="ajuda" title="Como usar" aria-label="Como usar">${ic('ajuda')}</button><button class="icb ${tab==='ajustes'?'on':''}" data-go="ajustes" title="Ajustes" aria-label="Ajustes">${ic('ajustes')}</button><div class="acct" data-a="sair" title="Sair">${esc(nomeU().split(" ")[0])}<span class="av">${esc(nomeU()[0])}</span></div></div></div></header>
  <main id="view">${VIEWS[tab]()}</main>
- <nav class="tabbar">${[['inicio','Início'],['caixa','Caixa'],['clientes','Clientes'],['plano','Plano'],['mais','Mais']].map(t=>`<button class="${t[0]===tab||(t[0]==='mais'&&['analise','fin','ajustes','ajuda'].includes(tab))?'on':''}" data-go="${t[0]}">${ic(t[0])}${t[1]}</button>`).join('')}</nav>`}
-function vMais(){return head('Mais')+`<div class="panel">${[['analise','Análise'],['fin','Financeiro'],['ajustes','Ajustes'],['ajuda','Como usar']].map(t=>`<div class="rowi" data-go="${t[0]}" style="grid-template-columns:auto 1fr auto;cursor:pointer"><span class="nav" style="display:flex;color:var(--mut)">${ic(t[0])}</span><span style="color:var(--ink);font-weight:500">${t[1]}</span><span class="mut">›</span></div>`).join('')}<div class="rowi" data-a="sair" style="grid-template-columns:1fr;cursor:pointer;color:var(--red)">Sair</div></div>`}
+ <nav class="tabbar">${[['inicio','Início'],['caixa','Caixa'],['agenda','Agenda'],['clientes','Clientes'],['mais','Mais']].map(t=>`<button class="${t[0]===tab||(t[0]==='mais'&&['analise','plano','fin','ajustes','ajuda'].includes(tab))?'on':''}" data-go="${t[0]}">${ic(t[0])}${t[1]}</button>`).join('')}</nav>`}
+function vMais(){return head('Mais')+`<div class="panel">${[['analise','Análise'],['plano','Plano 2027'],['fin','Financeiro'],['ajustes','Ajustes'],['ajuda','Como usar']].map(t=>`<div class="rowi" data-go="${t[0]}" style="grid-template-columns:auto 1fr auto;cursor:pointer"><span class="nav" style="display:flex;color:var(--mut)">${ic(t[0])}</span><span style="color:var(--ink);font-weight:500">${t[1]}</span><span class="mut">›</span></div>`).join('')}<div class="rowi" data-a="sair" style="grid-template-columns:1fr;cursor:pointer;color:var(--red)">Sair</div></div>`}
 VIEWS.mais=vMais;
 function login(){if(!ONLINE)return `<div class="login"><form class="box" id="lf"><img src="${LOGO}" alt="Barbearia Santino"><h1>Portal Santino</h1><p>Entra para ver a gestão da barbearia</p>
  <label>E-mail</label><input type="email" id="l_e" value="romario@barbeariasantino.com.br" autocomplete="username"><label>Senha</label><input type="password" id="l_p" value="demo" autocomplete="current-password">
@@ -486,6 +513,8 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  if(a==='sair'||a==='sairja'){e.preventDefault();if(a==='sair'&&!confirm('Sair do portal?'))return;logged=false;perfil=null;sessionStorage.removeItem('santino.auth');if(ONLINE)sb.auth.signOut().then(()=>render());else render();return}
  if(a==='reimportar'){document.getElementById('imp2').click();return}
  if(a==='dia')dia=addD(dia,Number(b.dataset.n));
+ else if(a==='sem'){const n=Number(b.dataset.n);sem=n?addD(sem||segunda(HOJE),n):segunda(HOJE)}
+ else if(a==='irdia'){dia=b.dataset.d;tab='caixa';location.hash=tab;render();return}
  else if(a==='fb')fb=b.dataset.v;
  else if(a==='fst'){fst=b.dataset.v;openMsg=null}
  else if(a==='fin')finTab=b.dataset.v;
