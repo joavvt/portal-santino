@@ -169,7 +169,7 @@ let D=window.DADOS||null, CONH=new Set(), HOJE=D?D['hoje']:hojeLocal(), perfil=n
 const sb=ONLINE?window.supabase.createClient(window.SUPA.url,window.SUPA.key):null;
 function setD(d){D=d;CONH=new Set(d.cli.filter(c=>!c.novo).map(c=>c.f))}
 const BAR={R:'Romário',B:'Bully'};
-const DEF={vendas:[],produtos:[{id:'p1',n:'Água',v:4,c:1.5},{id:'p2',n:'Refrigerante',v:6,c:3},{id:'p3',n:'Cerveja',v:10,c:5},{id:'p4',n:'Pomada',v:40,c:22}],lanc:{},avulsos:[],chamados:{},naochamar:{},despesas:[],mensalistas:[],
+const DEF={vendas:[],produtos:[{id:'p1',n:'Água',v:4,c:1.5},{id:'p2',n:'Refrigerante',v:6,c:3},{id:'p3',n:'Cerveja',v:10,c:5},{id:'p4',n:'Pomada',v:40,c:22}],lanc:{},avulsos:[],chamados:{},naochamar:{},fones:{},despesas:[],mensalistas:[],
  cfg:{extraNovoR:10,metaProd:12000,prolabore:8000,reservaMeses:3,metaAno:250000,ticket:63,link:'https://www.barbeariasantino.com.br',
  precos:{'Corte':60,'Barba':55,'Combo corte & barba':110,'Completo':120,'Corte kids':60,'Sobrancelha':30,'Outro':60},
  msgs:{risco:'E aí, {nome}, beleza? Aqui é o {barbeiro}, da Santino. Bah, já tá na hora de dar um tapa no visual, hein. Me diz um dia dessa semana que eu te encaixo, ou marca direto aqui: {link}',
@@ -180,7 +180,7 @@ function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'{}'),c=s.cfg|
 let S=ONLINE?clone(DEF):load();
 function save(){if(ONLINE){sincronizar();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não consegui salvar neste aparelho')}}
 /* ---------- banco de dados ---------- */
-const PK={lancamentos:'evento_id',clientes_acoes:'telefone',despesas:'id',mensalistas:'id',produtos:'id',vendas:'id',config:'chave'};
+const PK={nomes_telefone:'nome',lancamentos:'evento_id',clientes_acoes:'telefone',despesas:'id',mensalistas:'id',produtos:'id',vendas:'id',config:'chave'};
 function linhas(){const L={},A={},De={},M={},P={},V={};
  S.avulsos.forEach(a=>{const l=S.lanc[a.id]||{};L[a.id]={evento_id:a.id,dia:a.d,hora:a.h,barbeiro:a.b,cliente:a.n,telefone:l.f||a.f||null,servico:l.s||null,valor:l.v!=null?l.v:a.v,pagamento:l.pg||null,avulso:true}});
  Object.entries(S.lanc).forEach(([id,l])=>{if(!L[id])L[id]={evento_id:id,dia:l.d,hora:null,barbeiro:l.b,cliente:l.n,telefone:l.f||null,servico:l.s||null,valor:Number(l.v)||0,pagamento:l.pg||null,avulso:false}});
@@ -189,7 +189,8 @@ function linhas(){const L={},A={},De={},M={},P={},V={};
  S.mensalistas.forEach(x=>M[x.id]={id:x.id,nome:x.n,telefone:x.f||null,barbeiro:x.b,plano:x.p||null,valor:x.v,pago_mes:x.pago||null});
  S.produtos.forEach(x=>P[x.id]={id:x.id,nome:x.n,preco:x.v,custo:x.c});
  S.vendas.forEach(x=>V[x.id]={id:x.id,dia:x.d,produto_id:x.pid||null,nome:x.n,qtd:x.q,preco:x.v,custo:x.c});
- return {produtos:P,lancamentos:L,clientes_acoes:A,despesas:De,mensalistas:M,vendas:V,config:{cfg:{chave:'cfg',valor:S.cfg}}}}
+ const NT={};Object.entries(S.fones||{}).forEach(([n,f])=>{if(n&&f)NT[n]={nome:n,telefone:f}});
+ return {nomes_telefone:NT,produtos:P,lancamentos:L,clientes_acoes:A,despesas:De,mensalistas:M,vendas:V,config:{cfg:{chave:'cfg',valor:S.cfg}}}}
 let SV={}, fila=Promise.resolve();
 function sincronizar(){fila=fila.then(async()=>{const now=linhas();
  for(const t of Object.keys(now)){const antes=SV[t]||{},up=[],del=[];
@@ -202,11 +203,13 @@ function sincronizar(){fila=fila.then(async()=>{const now=linhas();
 async function todas(t,f){let out=[],i=0;for(;;){let q=sb.from(t).select('*').range(i,i+999);if(f)q=f(q);const {data,error}=await q;if(error)throw error;out=out.concat(data);if(data.length<1000)break;i+=1000}return out}
 const diasDesde=u=>Math.round((new Date(HOJE+'T12:00:00')-new Date(u+'T12:00:00'))/864e5);
 async function carregar(){const desde=addD(HOJE,-45);
- const [cf,ev,cli,lan,ac,de,me,pr,ve]=await Promise.all([todas('config'),todas('agenda_eventos',q=>q.gte('dia',desde).order('dia').order('hora')),todas('clientes',q=>q.order('valor_ano',{ascending:false})),todas('lancamentos'),todas('clientes_acoes'),todas('despesas'),todas('mensalistas'),todas('produtos'),todas('vendas')]);
+ const gestor=perfil&&perfil.papel!=='barbeiro';
+ const [cf,ev,cli,lan,ac,de,me,pr,ve,cw,nt]=await Promise.all([todas('config'),todas('agenda_eventos',q=>q.gte('dia',desde).order('dia').order('hora')),todas('clientes',q=>q.order('valor_ano',{ascending:false})),todas('lancamentos'),todas('clientes_acoes'),todas('despesas'),todas('mensalistas'),todas('produtos'),todas('vendas'),gestor?todas('contatos_wix'):[],gestor?todas('nomes_telefone'):[]]);
  const agg=(cf.find(x=>x.chave==='agregados')||{}).valor, cfg=(cf.find(x=>x.chave==='cfg')||{}).valor||{};
  S=clone(DEF);S.cfg=Object.assign(clone(DEF.cfg),cfg,{precos:Object.assign({},DEF.cfg.precos,cfg.precos||{}),msgs:Object.assign({},DEF.cfg.msgs,cfg.msgs||{})});
  lan.forEach(r=>{const h=(r.hora||'12:00').slice(0,5);if(r.avulso)S.avulsos.push({id:r.evento_id,d:r.dia,h,b:r.barbeiro,n:r.cliente,s:'',v:Number(r.valor),f:r.telefone||'',m:1});
   if(!r.avulso||r.pagamento||r.servico)S.lanc[r.evento_id]={d:r.dia,b:r.barbeiro,n:r.cliente,s:r.servico||'Corte',v:Number(r.valor),f:r.telefone||'',pg:r.pagamento||undefined}});
+ nt.forEach(r=>S.fones[r.nome]=r.telefone);indexaWix(cw);
  ac.forEach(r=>{if(r.chamado_em)S.chamados[r.telefone]=r.chamado_em;if(r.nao_chamar)S.naochamar[r.telefone]=1});
  S.despesas=de.map(r=>({id:r.id,d:r.dia,c:r.categoria,x:r.descricao||'',v:Number(r.valor),t:r.tipo}));
  S.mensalistas=me.map(r=>({id:r.id,n:r.nome,f:r.telefone||'',b:r.barbeiro,p:r.plano||'',v:Number(r.valor),pago:r.pago_mes||undefined}));
@@ -229,6 +232,18 @@ async function importar(txt){const i=txt.indexOf('{');const d=JSON.parse(txt.sli
  const agg={};['mensal','wd','novos','retorno','base26','ticket','dez','semfone','hoje','meta'].forEach(k=>agg[k]=d[k]);
  {const {error}=await sb.from('config').upsert({chave:'agregados',valor:agg});if(error)throw error}
  return {ev:ev.length,cli:cli.length}}
+const nrm=s=>String(s||'').toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+/* Contatos do Wix: sugere telefone quando só existe um contato com aquele nome. */
+let WIX={cheio:new Map(),primeiro:new Map(),n:0};
+function indexaWix(rows){WIX={cheio:new Map(),primeiro:new Map(),n:rows.length};rows.forEach(r=>{const n=nrm(r.nome);if(!n)return;const a=(k,m)=>{if(!m.has(k))m.set(k,new Set());m.get(k).add(r.telefone)};a(n,WIX.cheio);a(n.split(' ')[0],WIX.primeiro)})}
+function sugereFone(nome){const n=nrm(nome);if(!n)return '';const c=WIX.cheio.get(n);if(c&&c.size===1)return [...c][0];if(n.indexOf(' ')<0){const p=WIX.primeiro.get(n);if(p&&p.size===1)return [...p][0]}return ''}
+const foneDe=e=>e.f||(S.fones||{})[nrm(e.n)]||'';
+function csvLinhas(t){const out=[];let row=[],cur='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===','){row.push(cur);cur=''}else if(ch==='\n'){row.push(cur);out.push(row);row=[];cur=''}else if(ch!=='\r')cur+=ch}if(cur||row.length){row.push(cur);out.push(row)}return out}
+async function importarWix(txt){const L=csvLinhas(txt.replace(/^\ufeff/,'')),h=L[0],ix=k=>h.indexOf(k);if(ix('Telefone 1')<0||ix('Nome')<0)throw new Error('Não parece a exportação de contatos do Wix');
+ const tel=p=>{p=String(p||'').replace(/\D/g,'');if(p.startsWith('55')&&p.length>=12)p=p.slice(2);p=p.replace(/^0+/,'');if(p.length===8||p.length===9)p='51'+p;return (p.length===10||p.length===11)&&new Set(p.slice(-8)).size>2?p:''};
+ const m=new Map();L.slice(1).forEach(r=>{const nome=((r[ix('Nome')]||'')+' '+(r[ix('Sobrenome')]||'')).trim();if(!nome)return;const cri=(r[ix('Criado às (UTC+0)')]||'').slice(0,10)||null,ult=(r[ix('Data da última atividade (UTC+0)')]||'').slice(0,10)||null;
+  for(let i=1;i<=9;i++){const f=tel(r[ix('Telefone '+i)]);if(!f)continue;const a=m.get(f);if(!a||(ult||'')>(a.ultima||''))m.set(f,{telefone:f,nome,criado:cri,ultima:ult})}});
+ const rows=[...m.values()];for(let k=0;k<rows.length;k+=400){const {error}=await sb.from('contatos_wix').upsert(rows.slice(k,k+400));if(error)throw error}return rows.length}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=(v,d)=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:d==null?0:d});
 const int=v=>Math.round(v).toLocaleString('pt-BR');
@@ -375,9 +390,9 @@ function vCaixa(){const vd=vendasDe(x=>x.d===dia),r=resumoDia(dia),list=r.all.fi
  </div>
  <div class="panel mb"><div class="ph"><h2>Atendimentos</h2><span class="sp"></span><div class="seg">${[['T','Todos'],['R','Romário'],['B','Bully']].map(x=>`<button class="${fb===x[0]?'on':''}" data-a="fb" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></div>`;
  if(!list.length)h+='<div class="empty">Nenhum horário na agenda para este dia.</div>';
- list.forEach(e=>{const l=S.lanc[e.id]||{},sv=l.s||e.s||'Corte',nv=ehNovo(e),val=l.v!=null?l.v:((e.s?e.v:S.cfg.precos[sv])+(nv?S.cfg.extraNovoR:0)),st=l.pg==='Faltou'?'no':l.pg?'ok':'';
+ list.forEach(e=>{const l=S.lanc[e.id]||{},sv=l.s||e.s||'Corte',tf=l.f||foneDe(e),sg=(!e.f&&!tf)?sugereFone(e.n):'',nv=ehNovo(e),val=l.v!=null?l.v:((e.s?e.v:S.cfg.precos[sv])+(nv?S.cfg.extraNovoR:0)),st=l.pg==='Faltou'?'no':l.pg?'ok':'';
   h+=`<div class="rowi cx ${l.pg==='Faltou'?'falta':''}" data-id="${esc(e.id)}"><i class="dot ${st}" title="${st==='ok'?'lançado':st==='no'?'faltou':'pendente'}"></i><span class="num mut">${esc(e.h)}</span>
-  <div style="min-width:0"><div class="nm">${esc(e.n)}${nv?' <span class="pill g">cliente novo</span>':''}</div>${e.f?`<div class="tel">${esc(fone(e.f))}</div>`:`<input class="tel" data-f="f" type="tel" placeholder="+ telefone" value="${esc(l.f||'')}">`}</div>
+  <div style="min-width:0"><div class="nm">${esc(e.n)}${nv?' <span class="pill g">cliente novo</span>':''}</div>${e.f?`<div class="tel">${esc(fone(e.f))}</div>`:(tf?`<div class="tel">${esc(fone(tf))} <a href="#" data-a="limpafone" style="color:var(--sub)">trocar</a></div><input type="hidden" data-f="f" value="${esc(tf)}">`:`<input class="tel" data-f="f" type="tel" placeholder="+ telefone" value="">${sg?` <button class="btn sm" data-a="usarfone" data-fone="${esc(sg)}" title="Único contato com esse nome no site">Usar ${esc(fone(sg))}?</button>`:''}`)}</div>
   <span class="bar c-bar"><i class="dot ${e.b}"></i>${BAR[e.b]}</span>
   <div class="c-svc"><select data-f="s" aria-label="Serviço">${Object.keys(S.cfg.precos).map(k=>`<option ${k===sv?'selected':''}>${esc(k)}</option>`).join('')}</select></div>
   <input class="v num" data-f="v" type="number" inputmode="decimal" min="0" step="5" value="${esc(val)}" aria-label="Valor">
@@ -453,11 +468,11 @@ function vFin(){let h=head('Financeiro','Despesas e mensalistas',`<div class="se
 
 function vAjustes(){return head('Ajustes')+`
  <div class="grid g2e mb"><div class="panel"><div class="ph"><h2>Metas e caixa da barbearia</h2></div><div class="pb form"><div><label>Faturamento no ano (R$)</label><input id="c_meta" type="number" step="5000" value="${S.cfg.metaAno}" style="width:160px"></div><div><label>Ticket médio (R$)</label><input id="c_ticket" type="number" value="${S.cfg.ticket}" style="width:110px"></div><div><label>Extra do Romário p/ cliente novo (R$)</label><input id="c_extra" type="number" step="5" min="0" value="${S.cfg.extraNovoR}" style="width:150px"></div><div><label>Produtos no ano (R$)</label><input id="c_prod" type="number" step="1000" value="${S.cfg.metaProd}" style="width:130px"></div><div><label>Pró-labore por mês (R$)</label><input id="c_pl" type="number" step="500" value="${S.cfg.prolabore}" style="width:130px"></div><div><label>Reserva (meses de contas)</label><input id="c_res" type="number" min="1" value="${S.cfg.reservaMeses}" style="width:110px"></div></div></div>
- <div class="panel"><div class="ph"><h2>Ligações</h2></div>${[['Agenda do Romário',D.sync_em?'lida em '+new Date(D.sync_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'cópia de '+fmtD(D.sync||HOJE)],['Agenda do Bully',D.sync_em?'lida em '+new Date(D.sync_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'cópia de '+fmtD(D.sync||HOJE)],['Lançamentos',ONLINE?'salvos no banco':'só neste aparelho']].map(x=>`<div class="rowi" style="grid-template-columns:1fr auto"><span>${x[0]}</span><span class="pill a">${x[1]}</span></div>`).join('')}</div></div>
+ <div class="panel"><div class="ph"><h2>Ligações</h2></div>${[['Agenda do Romário',D.sync_em?'lida em '+new Date(D.sync_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'cópia de '+fmtD(D.sync||HOJE)],['Agenda do Bully',D.sync_em?'lida em '+new Date(D.sync_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'cópia de '+fmtD(D.sync||HOJE)],['Lançamentos',ONLINE?'salvos no banco':'só neste aparelho'],['Contatos do Wix',WIX.n?WIX.n+' telefones':'não carregados']].map(x=>`<div class="rowi" style="grid-template-columns:1fr auto"><span>${x[0]}</span><span class="pill a">${x[1]}</span></div>`).join('')}</div></div>
  <div class="panel mb"><div class="ph"><h2>Tabela de preços</h2></div><div class="pb form">${Object.entries(S.cfg.precos).map(([k,v])=>`<div><label>${esc(k)}</label><input type="number" min="0" step="5" data-preco="${esc(k)}" value="${v}" style="width:120px"></div>`).join('')}</div></div>
  <div class="panel mb"><div class="ph"><h2>Produtos e bebidas</h2><span class="sp"></span><span class="sub">preços de exemplo, ajusta para os teus</span></div><div class="scroll"><table><tr><th>Produto</th><th class="r">Preço de venda</th><th class="r">Custo</th></tr>${S.produtos.map(x=>`<tr><td>${esc(x.n)}</td><td class="r"><input type="number" step="0.5" min="0" data-pv="${x.id}" value="${x.v}" style="width:100px;text-align:right"></td><td class="r"><input type="number" step="0.5" min="0" data-pc="${x.id}" value="${x.c}" style="width:100px;text-align:right"></td></tr>`).join('')}</table></div><div class="pb form" style="padding-top:16px"><div style="flex:1;min-width:140px"><label>Novo produto</label><input id="np_n" style="width:100%"></div><div><label>Preço</label><input id="np_v" type="number" step="0.5" style="width:100px"></div><div><label>Custo</label><input id="np_c" type="number" step="0.5" style="width:100px"></div><button class="btn" data-a="addprod">Adicionar</button></div></div>
  <div class="panel mb"><div class="ph"><h2>Mensagens</h2><span class="sp"></span><span class="sub">usa {nome}, {barbeiro} e {link}</span></div><div class="pb"><label>Link de agendamento</label><input id="c_link" value="${esc(S.cfg.link)}" style="width:100%;margin-bottom:12px"><label>Em risco</label><textarea data-msg="risco">${esc(S.cfg.msgs.risco)}</textarea><label style="margin-top:10px">Sumido</label><textarea data-msg="sumido">${esc(S.cfg.msgs.sumido)}</textarea><label style="margin-top:10px">Cliente novo</label><textarea data-msg="novo">${esc(S.cfg.msgs.novo)}</textarea></div></div>
- <div class="form"><button class="btn pri" data-a="savecfg">Salvar ajustes</button><button class="btn" data-a="csv">Baixar lançamentos (CSV)</button><button class="btn" data-a="backup">Baixar cópia de segurança</button>${ONLINE?(perfil&&perfil.papel==='admin'?'<button class="btn" data-a="reimportar">Importar arquivo de dados</button><input type="file" id="imp2" accept=".js,.json" hidden>':'')+(perfil&&perfil.papel!=='barbeiro'?'<button class="btn" data-a="syncagenda">Ler agendas do Google agora</button>':''):'<button class="btn ghost" data-a="reset">Apagar tudo deste aparelho</button>'}</div>`}
+ <div class="form"><button class="btn pri" data-a="savecfg">Salvar ajustes</button><button class="btn" data-a="csv">Baixar lançamentos (CSV)</button><button class="btn" data-a="backup">Baixar cópia de segurança</button>${ONLINE?(perfil&&perfil.papel==='admin'?'<button class="btn" data-a="reimportar">Importar arquivo de dados</button><input type="file" id="imp2" accept=".js,.json" hidden><button class="btn" data-a="impwix">Importar contatos do Wix (CSV)</button><input type="file" id="imp3" accept=".csv" hidden>':'')+(perfil&&perfil.papel!=='barbeiro'?'<button class="btn" data-a="syncagenda">Ler agendas do Google agora</button>':''):'<button class="btn ghost" data-a="reset">Apagar tudo deste aparelho</button>'}</div>`}
 
 function vAjuda(){const b=(t,l)=>`<div class="panel"><div class="ph"><h2>${t}</h2></div><div class="pb"><ol class="st">${l.map(x=>`<li>${x}</li>`).join('')}</ol></div></div>`;
  return head('Como usar','Dois minutos por dia')+`<div class="grid g2e">
@@ -508,12 +523,15 @@ document.addEventListener('change',async e=>{if(e.target.id!=='imp'||!e.target.f
  try{const r=await importar(await e.target.files[0].text());m.textContent=`Pronto: ${r.ev} horários e ${r.cli} clientes.`;await carregar();render()}catch(err){console.warn(err);m.textContent='Não deu certo: '+(err.message||err)}});
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
 function setLanc(row,patch){const id=row.dataset.id,e=doDia(dia).find(x=>x.id===id);if(!e)return;const fi=row.querySelector('[data-f=f]');
- S.lanc[id]=Object.assign(S.lanc[id]||{},{d:e.d,b:e.b,n:e.n,s:row.querySelector('[data-f=s]').value,v:Number(row.querySelector('[data-f=v]').value)||0,f:fi?fi.value.replace(/\D/g,''):(e.f||'')},patch);save()}
+ S.lanc[id]=Object.assign(S.lanc[id]||{},{d:e.d,b:e.b,n:e.n,s:row.querySelector('[data-f=s]').value,v:Number(row.querySelector('[data-f=v]').value)||0,f:fi?fi.value.replace(/\D/g,''):(e.f||'')},patch);const L0=S.lanc[id];if(!e.f&&L0.f&&L0.f.length>=10)S.fones[nrm(e.n)]=L0.f;save()}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){tab=g.dataset.go;location.hash=tab;render();return}
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,row=b.closest('.rowi');
  if(a==='modo'){e.preventDefault();loginModo=loginModo==='criar'?'entrar':'criar';loginMsg='';render();return}
  if(a==='sair'||a==='sairja'){e.preventDefault();if(a==='sair'&&!confirm('Sair do portal?'))return;logged=false;perfil=null;sessionStorage.removeItem('santino.auth');if(ONLINE)sb.auth.signOut().then(()=>render());else render();return}
  if(a==='reimportar'){document.getElementById('imp2').click();return}
+ if(a==='impwix'){document.getElementById('imp3').click();return}
+ if(a==='usarfone'){e.preventDefault();const r0=b.closest('.rowi'),ev0=doDia(dia).find(x=>x.id===r0.dataset.id);S.fones[nrm(ev0.n)]=b.dataset.fone;const L1=S.lanc[r0.dataset.id];if(L1)L1.f=b.dataset.fone;save();toast('Telefone guardado para '+ev0.n);render(true);return}
+ if(a==='limpafone'){e.preventDefault();const r0=b.closest('.rowi'),ev0=doDia(dia).find(x=>x.id===r0.dataset.id);delete S.fones[nrm(ev0.n)];const L1=S.lanc[r0.dataset.id];if(L1)L1.f='';save();render(true);return}
  if(a==='syncagenda'){b.disabled=true;b.textContent='Lendo as agendas…';sb.functions.invoke('sync-agenda',{body:{}}).then(async({data,error})=>{if(error||!data||!data.ok){toast('Não consegui ler: '+((data&&data.erro)||(error&&error.message)||'erro'));render(true);return}await carregar();render(true);toast(data.parcial?'Só uma agenda foi lida. A outra ainda não foi compartilhada.':`Agenda atualizada: ${data.horarios} horários`)});return}
  if(a==='dia')dia=addD(dia,Number(b.dataset.n));
  else if(a==='sem'){const n=Number(b.dataset.n);sem=n?addD(sem||segunda(HOJE),n):segunda(HOJE)}
@@ -544,7 +562,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  else if(a==='reset'){if(ONLINE){toast('Na versão online isso é feito pelo admin');return}if(!confirm('Apagar todos os lançamentos, despesas e mensalistas deste aparelho?'))return;localStorage.removeItem(KEY);S=load()}
  else return;
  render(true)});
-document.addEventListener('change',async e=>{const t=e.target;if(t.id==='imp2'&&t.files[0]){toast('Carregando dados…');try{const r=await importar(await t.files[0].text());await carregar();render();toast(`Atualizado: ${r.ev} horários, ${r.cli} clientes`)}catch(err){toast('Não deu certo: '+(err.message||err))}return}if(t.id==='dia'&&t.value){dia=t.value;render();return}if(t.id==='mesD'&&t.value){mesD=t.value;render(true);return}
+document.addEventListener('change',async e=>{const t=e.target;if(t.id==='imp3'&&t.files[0]){toast('Carregando contatos…');try{const n=await importarWix(await t.files[0].text());await carregar();render();toast(`${n} contatos do Wix carregados`)}catch(err){toast('Não deu certo: '+(err.message||err))}return}if(t.id==='imp2'&&t.files[0]){toast('Carregando dados…');try{const r=await importar(await t.files[0].text());await carregar();render();toast(`Atualizado: ${r.ev} horários, ${r.cli} clientes`)}catch(err){toast('Não deu certo: '+(err.message||err))}return}if(t.id==='dia'&&t.value){dia=t.value;render();return}if(t.id==='mesD'&&t.value){mesD=t.value;render(true);return}
  const row=t.closest('.cx');if(!row||!t.dataset.f)return;if(t.dataset.f==='s')row.querySelector('[data-f=v]').value=S.cfg.precos[t.value];if(S.lanc[row.dataset.id]||t.dataset.f==='f'){setLanc(row,{});if(t.dataset.f!=='f')render(true)}});
 if(ONLINE){iniciar();sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){logged=false;perfil=null;render()}})}else render();
 </script>

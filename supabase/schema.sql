@@ -152,3 +152,11 @@ create policy barbeiro_mensal on public.mensalistas for select to authenticated
   using ((select public.meu_papel()) = 'barbeiro' and barbeiro = (select public.meu_barbeiro()));
 create policy barbeiro_produtos on public.produtos for select to authenticated
   using ((select public.meu_papel()) = 'barbeiro');
+
+-- Contatos exportados do Wix e telefones confirmados para nomes marcados à mão.
+create table public.contatos_wix (telefone text primary key, nome text not null, criado date, ultima date);
+create table public.nomes_telefone (nome text primary key, telefone text not null, por uuid default auth.uid(), em timestamptz not null default now());
+alter table public.contatos_wix enable row level security;
+alter table public.nomes_telefone enable row level security;
+create policy gestao_tudo on public.contatos_wix for all to authenticated using ((select public.meu_papel()) in ('admin','dono')) with check ((select public.meu_papel()) in ('admin','dono'));
+create policy gestao_tudo on public.nomes_telefone for all to authenticated using ((select public.meu_papel()) in ('admin','dono')) with check ((select public.meu_papel()) in ('admin','dono'));
