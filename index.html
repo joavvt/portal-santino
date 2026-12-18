@@ -295,7 +295,7 @@ function vInicio(){const m=D.mensal,tot=y=>MES.map((_,i)=>{const r=m.find(x=>x.m
  </div>
  <div class="panel stats mb">
   <div class="stat"><div class="l">Atendimentos em dezembro</div><div class="v">${D.dez.a26}</div><div class="d">${pct(D.dez.a26,D.dez.a25)} sobre dez/2025, até o dia ${+(D.sync||HOJE).slice(8)}</div></div>
-  <div class="stat"><div class="l">Faturamento estimado em 2026</div><div class="v">${brl(s26/0.932*S.cfg.ticket/1000)} mil</div><div class="d">jan a nov, pela agenda e ticket de ${brl(S.cfg.ticket)}</div></div>
+  <div class="stat"><div class="l">Faturamento estimado em 2026</div><div class="v">${brl(s26*0.98*S.cfg.ticket/1000)} mil</div><div class="d">jan a nov, pela agenda e ticket de ${brl(S.cfg.ticket)}</div></div>
   <div class="stat"><div class="l">Clientes ativos</div><div class="v">${cnt('Ativo')+cnt('Agendado')}</div><div class="d">${cnt('Agendado')} com horário marcado</div></div>
   <div class="stat"><div class="l">Para chamar</div><div class="v">${risco.length+sum.length}</div><div class="d">${risco.length} em risco · ${sum.length} sumidos</div></div>
  </div>
