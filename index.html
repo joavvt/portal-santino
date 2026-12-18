@@ -425,7 +425,7 @@ function vPlano(){const p=plano(),re=real2027(),t=S.cfg.ticket,sum=(a,k)=>a.redu
  <div class="panel"><div class="ph"><h2>Mês a mês</h2><span class="sp"></span><span class="sub">acompanhar todo mês, fechar por trimestre e semestre</span></div><div class="scroll"><table>
  <tr><th>Período</th><th class="r">2026 est.</th><th class="r">Meta atend.</th><th class="r">Cresc.</th><th class="r">Meta faturamento</th><th class="r">Acumulado</th><th class="r">Realizado</th></tr>${rows}
  <tr class="tot"><td>Ano</td><td class="r">${int(bAt)}</td><td class="r">${int(totAt)}</td><td class="r">${pct(totAt,bAt)}</td><td class="r">${brl(totFat)}</td><td class="r"></td><td class="r">${rFat?brl(rFat):'—'}</td></tr></table></div></div>
- <p class="sub" style="margin-top:12px">2026 é estimado pelas duas agendas, porque o caixa do ano não foi preenchido até o fim. O crescimento começa em cerca de 6% em janeiro e chega a 16% em dezembro. O realizado soma o que for lançado no caixa do dia.</p>`}
+ <p class="sub" style="margin-top:12px">2026 é estimado pelas duas agendas, porque o caixa do ano não foi preenchido até o fim; dezembro ainda é projeção. O crescimento começa em cerca de ${Math.round((p[0].at/p[0].base-1)*100)}% em janeiro e chega a ${Math.round((p[11].at/p[11].base-1)*100)}% em dezembro. O realizado soma o que for lançado no caixa do dia.</p>`}
 
 const CAT=['Aluguel','Condomínio','Luz','Internet','MEI e impostos','Produtos','Revenda','Parcelas','Site e assinaturas','Valcir','Café e limpeza','Maquininha','Outros'];
 const REF=[['Aluguel',3714],['Condomínio',335],['Luz',372],['Internet',110],['Produtos',680],['MEI e impostos',150],['Site e assinaturas',100],['Valcir',250]];
