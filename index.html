@@ -257,9 +257,12 @@ function resumoDia(d){const all=doDia(d);let feitos=0,faltas=0,tot={R:0,B:0};all
 const vendasDe=f=>S.vendas.filter(f),somaV=(a,k)=>a.reduce((t,x)=>t+(k==='m'?(x.v-x.c)*x.q:x.v*x.q),0);
 const cnt=s=>D.cli.filter(c=>c.st===s).length;
 const chamaveis=s=>D.cli.filter(c=>!S.naochamar[c.f]&&!S.chamados[c.f]&&(s==='Novo'?c.novo:c.st===s));
-const serie=y=>MES.map((_,i)=>{const r=D.mensal.find(x=>x.m===y+'-'+String(i+1).padStart(2,'0'));return r?{R:r.R,B:r.B,t:r.R+r.B}:null});
-const FECH=10; /* último mês fechado: novembro (índice 10) */
-const big=(a,b)=>{const p=(a/b-1)*100;return `<span style="color:${p>=0?'var(--green)':'var(--red)'}">${p>=0?'+':'−'}${Math.abs(p).toFixed(1).replace('.',',')}%</span>`};
+const serie=y=>MES.map((_,i)=>{const r=D.mensal.find(x=>x.m===y+'-'+String(i+1).padStart(2,'0'));return r?{R:r.R,B:r.B,t:r.R+r.B}:{R:0,B:0,t:0}});
+/* Período de referência: o último mês fechado antes de hoje, o ano dele e o ano anterior. */
+function periodo(){const yC=+HOJE.slice(0,4),mC=+HOJE.slice(5,7)-1,F=mC?mC-1:11,YA=mC?yC:yC-1,YP=YA-1,SA=serie(YA),SP=serie(YP);
+ const prev=F?SA[F-1]:SP[11],prevL=F?MES[F-1]:'dez/'+YP,soma=a=>a.slice(0,F+1).reduce((t,x)=>t+x.t,0);
+ return {yC,mC,F,YA,YP,SA,SP,prev,prevL,sA:soma(SA),sP:soma(SP),ate:F?'jan a '+MES[F]:'jan'}}
+const big=(a,b)=>{if(!b)return '—';const p=(a/b-1)*100;return `<span style="color:${p>=0?'var(--green)':'var(--red)'}">${p>=0?'+':'−'}${Math.abs(p).toFixed(1).replace('.',',')}%</span>`};
 function plano(){const t=S.cfg.ticket||63, alvo=(S.cfg.metaAno||250000)/t, raw=D.base26.map((b,i)=>b*(1.06+0.10*i/11)), k=alvo/raw.reduce((a,b)=>a+b,0);
  const at=raw.map(x=>Math.round(x*k)); return at.map((a,i)=>({i,at:a,fat:a*t,base:D.base26[i],baseFat:D.base26[i]*t}))}
 function real2027(){const r=Array.from({length:12},()=>({at:0,fat:0}));Object.values(S.lanc).forEach(l=>{if(l.pg&&l.pg!=='Faltou'&&l.d&&l.d.slice(0,4)==='2027'){const m=+l.d.slice(5,7)-1;r[m].at++;r[m].fat+=Number(l.v)||0}});return r}
@@ -267,7 +270,7 @@ function msgFor(c){const k=c.st==='Sumido'?'sumido':c.novo?'novo':'risco';return
 
 /* ---------- gráficos ---------- */
 function lineChart(series,labels,alt){const W=560,H=230,L=38,R=10,T=12,B=26;const all=series.flatMap(s=>s.v.filter(x=>x!=null));
- const mx=Math.ceil(Math.max(...all)/50)*50, mn=Math.floor(Math.min(...all)/50)*50;const x=i=>L+(W-L-R)*i/(labels.length-1), y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn));let g='';
+ const mx=Math.ceil(Math.max(...all)/50)*50, mn=Math.floor(Math.min(...all)/50)*50;const x=i=>L+(W-L-R)*(labels.length>1?i/(labels.length-1):.5), y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn));let g='';
  for(let k=0;k<=4;k++){const t=mn+(mx-mn)*k/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="#F0F0F3"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end" font-size="12" fill="#9C9CA8">${Math.round(t)}</text>`}
  labels.forEach((l,i)=>g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="#9C9CA8">${l}</text>`);
  series.forEach(s=>{const pts=s.v.map((v,i)=>v==null?null:[x(i),y(v),v,i]).filter(Boolean);
@@ -283,24 +286,23 @@ function barChart(groups,series,alt,suf){const W=560,H=220,L=8,R=8,T=20,B=26;con
 
 /* ---------- telas ---------- */
 function head(t,sub,right){return `<div class="mtop"><img src="${LOGO}" alt=""><b>Santino</b></div><div class="head"><div><h1>${t}</h1>${sub?`<div class="mut" style="margin-top:2px">${sub}</div>`:''}</div><div class="sp"></div>${right||''}</div>`}
-function vInicio(){const m=D.mensal,tot=y=>MES.map((_,i)=>{const r=m.find(x=>x.m===y+'-'+String(i+1).padStart(2,'0'));return r?r.R+r.B:null});const a25=tot('2025'),a26=tot('2026');a26[11]=null;
- const S25=serie('2025'),S26=serie('2026');const s25=a25.slice(0,11).reduce((a,b)=>a+b,0),s26=a26.slice(0,11).reduce((a,b)=>a+b,0);const r=resumoDia(HOJE),risco=chamaveis('Em risco'),sum=chamaveis('Sumido');
+function vInicio(){const P=periodo(),a25=P.SP.map(x=>x.t||null),a26=P.SA.map((x,i)=>i<=P.F?x.t:null),s25=P.sP,s26=P.sA;const r=resumoDia(HOJE),risco=chamaveis('Em risco'),sum=chamaveis('Sumido');
  const prox=r.all.slice(0,7);
  return head('Bom dia, '+esc(nomeU().split(' ')[0]),wdOf(HOJE)+', '+fmtD(HOJE))+`
  <div class="panel stats mb">
-  <div class="stat"><div class="l">${MESL[FECH]}, último mês fechado</div><div class="v">${int(S26[FECH].t)}</div><div class="d">atendimentos nas duas agendas</div></div>
-  <div class="stat"><div class="l">Mês sobre mês</div><div class="v">${big(S26[FECH].t,S26[FECH-1].t)}</div><div class="d">${MES[FECH]} ${S26[FECH].t} · ${MES[FECH-1]} ${S26[FECH-1].t}</div></div>
-  <div class="stat"><div class="l">Contra ${MES[FECH]}/2025</div><div class="v">${big(S26[FECH].t,S25[FECH].t)}</div><div class="d">${S26[FECH].t} agora · ${S25[FECH].t} há um ano</div></div>
-  <div class="stat"><div class="l">Acumulado do ano</div><div class="v">${big(s26,s25)}</div><div class="d">${int(s26)} em 2026 · ${int(s25)} em 2025, jan a nov</div></div>
+  <div class="stat"><div class="l">${MESL[P.F]}, último mês fechado</div><div class="v">${int(P.SA[P.F].t)}</div><div class="d">atendimentos nas duas agendas</div></div>
+  <div class="stat"><div class="l">Mês sobre mês</div><div class="v">${big(P.SA[P.F].t,P.prev.t)}</div><div class="d">${MES[P.F]} ${P.SA[P.F].t} · ${P.prevL} ${P.prev.t}</div></div>
+  <div class="stat"><div class="l">Contra ${MES[P.F]}/${P.YP}</div><div class="v">${big(P.SA[P.F].t,P.SP[P.F].t)}</div><div class="d">${P.SA[P.F].t} agora · ${P.SP[P.F].t} há um ano</div></div>
+  <div class="stat"><div class="l">Acumulado do ano</div><div class="v">${big(s26,s25)}</div><div class="d">${int(s26)} em ${P.YA} · ${int(s25)} em ${P.YP}, ${P.ate}</div></div>
  </div>
  <div class="panel stats mb">
-  <div class="stat"><div class="l">Atendimentos em dezembro</div><div class="v">${D.dez.a26}</div><div class="d">${pct(D.dez.a26,D.dez.a25)} sobre dez/2025, até o dia ${+(D.sync||HOJE).slice(8)}</div></div>
-  <div class="stat"><div class="l">Faturamento estimado em 2026</div><div class="v">${brl(s26*0.98*S.cfg.ticket/1000)} mil</div><div class="d">jan a nov, pela agenda e ticket de ${brl(S.cfg.ticket)}</div></div>
+  <div class="stat"><div class="l">Atendimentos em ${MESL[P.mC].toLowerCase()}</div><div class="v">${D.dez.a26}</div><div class="d">${pct(D.dez.a26,D.dez.a25)} sobre ${MES[P.mC]}/${P.yC-1}, até o dia ${+(D.sync||HOJE).slice(8)}</div></div>
+  <div class="stat"><div class="l">Faturamento estimado em ${P.YA}</div><div class="v">${brl(s26*0.98*S.cfg.ticket/1000)} mil</div><div class="d">${P.ate}, pela agenda e ticket de ${brl(S.cfg.ticket)}</div></div>
   <div class="stat"><div class="l">Clientes ativos</div><div class="v">${cnt('Ativo')+cnt('Agendado')}</div><div class="d">${cnt('Agendado')} com horário marcado</div></div>
   <div class="stat"><div class="l">Para chamar</div><div class="v">${risco.length+sum.length}</div><div class="d">${risco.length} em risco · ${sum.length} sumidos</div></div>
  </div>
  <div class="grid g2 mb">
-  <div class="panel"><div class="ph"><h2>Atendimentos por mês</h2><span class="sp"></span><span class="sub">as duas agendas</span></div><div class="pb">${lineChart([{n:'2025',v:a25,c:'#C9C9D1',w:2},{n:'2026',v:a26,c:'#222222'}],MES,'Atendimentos por mês em 2025 e 2026')}</div></div>
+  <div class="panel"><div class="ph"><h2>Atendimentos por mês</h2><span class="sp"></span><span class="sub">as duas agendas</span></div><div class="pb">${lineChart([{n:String(P.YP),v:a25,c:'#C9C9D1',w:2},{n:String(P.YA),v:a26,c:'#222222'}],MES,'Atendimentos por mês, ano atual e anterior')}</div></div>
   <div class="panel"><div class="ph"><h2>Hoje</h2><span class="sp"></span><span class="pill ${r.pend?'a':'g'}">${r.pend?r.pend+' a lançar':'tudo lançado'}</span></div>
    ${prox.length?prox.map(e=>{const l=S.lanc[e.id]||{};return `<div class="rowi" style="grid-template-columns:46px 1fr auto"><span class="num mut">${esc(e.h)}</span><span style="color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.n)}</span><span class="bar"><i class="dot ${e.b}"></i>${BAR[e.b]}</span></div>`}).join(''):'<div class="empty">Nenhum horário hoje.</div>'}
    <div class="pb"><button class="btn pri" data-go="caixa" style="width:100%;justify-content:center;margin-top:12px">Abrir caixa do dia${r.all.length>7?' ('+r.all.length+' horários)':''}</button></div></div>
@@ -310,21 +312,21 @@ function vInicio(){const m=D.mensal,tot=y=>MES.map((_,i)=>{const r=m.find(x=>x.m
  </div>
  <button class="btn" data-go="analise">Ver a análise completa</button>`}
 
-function vAnalise(){const S25=serie('2025'),S26=serie('2026'),at=D.cli.filter(c=>c.st==='Ativo'||c.st==='Agendado'),b12=D.cli.filter(c=>c.v12>0);
+function vAnalise(){const P=periodo(),at=D.cli.filter(c=>c.st==='Ativo'||c.st==='Agendado'),b12=D.cli.filter(c=>c.v12>0);
  const med=a=>{const s=a.slice().sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:0},fq=med(at.filter(c=>c.fq).map(c=>c.fq)),va=at.reduce((t,c)=>t+c.va,0)/at.length;
  const vs=b12.map(c=>c.va).sort((x,y)=>y-x),top=vs.slice(0,Math.round(vs.length*.2)).reduce((a,b)=>a+b,0)/vs.reduce((a,b)=>a+b,0);
  const so=k=>D.cli.filter(c=>c.v12>0&&c.b===k).length,ret=D.retorno.filter(r=>[45,60,90,120,180].includes(r.dias));
- let rows='',c25=0,c26=0;for(let i=0;i<=FECH;i++){c25+=S25[i].t;c26+=S26[i].t;rows+=`<tr><td>${MESL[i]}</td><td class="r">${S26[i].R}</td><td class="r">${S26[i].B}</td><td class="r" style="font-weight:600;color:var(--ink)">${S26[i].t}</td><td class="r">${i?pct(S26[i].t,S26[i-1].t):'—'}</td><td class="r">${pct(S26[i].t,S25[i].t)}</td><td class="r mut">${int(c26)}</td><td class="r">${pct(c26,c25)}</td></tr>`}
+ let rows='',c25=0,c26=0;for(let i=0;i<=P.F;i++){c25+=P.SP[i].t;c26+=P.SA[i].t;rows+=`<tr><td>${MESL[i]}</td><td class="r">${P.SA[i].R}</td><td class="r">${P.SA[i].B}</td><td class="r" style="font-weight:600;color:var(--ink)">${P.SA[i].t}</td><td class="r">${i?pct(P.SA[i].t,P.SA[i-1].t):'—'}</td><td class="r">${pct(P.SA[i].t,P.SP[i].t)}</td><td class="r mut">${int(c26)}</td><td class="r">${pct(c26,c25)}</td></tr>`}
  const stt=['Agendado','Ativo','Em risco','Sumido','Perdido'];
  return head('Análise','Indicadores de volume e de clientes, pelas duas agendas')+`
  <div class="panel stats mb">
-  <div class="stat"><div class="l">Mês sobre mês</div><div class="v">${big(S26[FECH].t,S26[FECH-1].t)}</div><div class="d">${MES[FECH]} contra ${MES[FECH-1]}</div></div>
-  <div class="stat"><div class="l">Contra o ano passado</div><div class="v">${big(S26[FECH].t,S25[FECH].t)}</div><div class="d">${MES[FECH]}/2026 contra ${MES[FECH]}/2025</div></div>
+  <div class="stat"><div class="l">Mês sobre mês</div><div class="v">${big(P.SA[P.F].t,P.prev.t)}</div><div class="d">${MES[P.F]} contra ${P.prevL}</div></div>
+  <div class="stat"><div class="l">Contra o ano passado</div><div class="v">${big(P.SA[P.F].t,P.SP[P.F].t)}</div><div class="d">${MES[P.F]}/${P.YA} contra ${MES[P.F]}/${P.YP}</div></div>
   <div class="stat"><div class="l">Acumulado do ano</div><div class="v">${big(c26,c25)}</div><div class="d">${int(c26)} contra ${int(c25)}</div></div>
-  <div class="stat"><div class="l">Média por mês em 2026</div><div class="v">${int(c26/(FECH+1))}</div><div class="d">Romário ${int(S26.slice(0,FECH+1).reduce((t,x)=>t+x.R,0)/(FECH+1))} · Bully ${int(S26.slice(0,FECH+1).reduce((t,x)=>t+x.B,0)/(FECH+1))}</div></div>
+  <div class="stat"><div class="l">Média por mês em ${P.YA}</div><div class="v">${int(c26/(P.F+1))}</div><div class="d">Romário ${int(P.SA.slice(0,P.F+1).reduce((t,x)=>t+x.R,0)/(P.F+1))} · Bully ${int(P.SA.slice(0,P.F+1).reduce((t,x)=>t+x.B,0)/(P.F+1))}</div></div>
  </div>
- <div class="panel mb"><div class="ph"><h2>2026 mês a mês</h2><span class="sp"></span><span class="sub">atendimentos na agenda</span></div><div class="scroll"><table>
- <tr><th>Mês</th><th class="r">Romário</th><th class="r">Bully</th><th class="r">Total</th><th class="r">Mês sobre mês</th><th class="r">Contra 2025</th><th class="r">Acumulado</th><th class="r">Acum. contra 2025</th></tr>${rows}</table></div></div>
+ <div class="panel mb"><div class="ph"><h2>${P.YA} mês a mês</h2><span class="sp"></span><span class="sub">atendimentos na agenda</span></div><div class="scroll"><table>
+ <tr><th>Mês</th><th class="r">Romário</th><th class="r">Bully</th><th class="r">Total</th><th class="r">Mês sobre mês</th><th class="r">Contra ${P.YP}</th><th class="r">Acumulado</th><th class="r">Acum. contra ${P.YP}</th></tr>${rows}</table></div></div>
  <div class="head" style="margin:36px 0 16px"><h1 style="font-size:22px">Clientes</h1></div>
  <div class="panel stats mb">
   <div class="stat"><div class="l">Clientes em 12 meses</div><div class="v">${b12.length}</div><div class="d">só Romário ${so('R')} · só Bully ${so('B')} · os dois ${so('RB')}</div></div>
@@ -335,14 +337,14 @@ function vAnalise(){const S25=serie('2025'),S26=serie('2026'),at=D.cli.filter(c=
  <div class="panel stats mb">
   <div class="stat"><div class="l">Novo que volta em 90 dias</div><div class="v">${Math.round(100*D.novos.R.v90/D.novos.R.n)}%</div><div class="d">Romário · ${D.novos.R.v90} de ${D.novos.R.n}</div></div>
   <div class="stat"><div class="l">Novo que volta em 90 dias</div><div class="v">${Math.round(100*D.novos.B.v90/D.novos.B.n)}%</div><div class="d">Bully · ${D.novos.B.v90} de ${D.novos.B.n}</div></div>
-  <div class="stat"><div class="l">Horários sem telefone</div><div class="v">${D.semfone.R}%</div><div class="d">na agenda do Romário em 2026</div></div>
-  <div class="stat"><div class="l">Horários sem telefone</div><div class="v">${D.semfone.B}%</div><div class="d">na agenda do Bully em 2026</div></div>
+  <div class="stat"><div class="l">Horários sem telefone</div><div class="v">${D.semfone.R}%</div><div class="d">na agenda do Romário em ${P.yC}</div></div>
+  <div class="stat"><div class="l">Horários sem telefone</div><div class="v">${D.semfone.B}%</div><div class="d">na agenda do Bully em ${P.yC}</div></div>
  </div>
  <div class="grid g2e mb">
   <div class="panel"><div class="ph"><h2>Situação da base (24 meses)</h2></div><div class="pb">${barChart(stt,[{n:'Clientes',v:stt.map(cnt),c:'#222222'}],'Clientes por situação')}</div></div>
   <div class="panel"><div class="ph"><h2>Quem demora, não volta</h2><span class="sp"></span><span class="sub">% que não voltou</span></div><div class="pb">${barChart(ret.map(r=>r.dias+' dias'),[{n:'Não voltou',v:ret.map(r=>Math.round(100-r.pct)),c:'#E0263C'}],'Parcela que não volta por dias sem vir','%')}</div></div>
   <div class="panel"><div class="ph"><h2>Movimento por dia da semana</h2><span class="sp"></span><span class="sub">12 meses</span></div><div class="pb">${barChart(['Seg','Ter','Qua','Qui','Sex','Sáb'],[{n:'Romário',v:D.wd.R,c:'#222222'},{n:'Bully',v:D.wd.B,c:'#3D6BE8'}],'Atendimentos por dia da semana e barbeiro')}</div></div>
-  <div class="panel"><div class="ph"><h2>2026 por barbeiro</h2></div><div class="pb">${lineChart([{n:'Romário',v:S26.slice(0,FECH+1).map(x=>x.R),c:'#222222'},{n:'Bully',v:S26.slice(0,FECH+1).map(x=>x.B),c:'#3D6BE8'}],MES.slice(0,FECH+1),'Atendimentos de 2026 por barbeiro')}</div></div>
+  <div class="panel"><div class="ph"><h2>${P.YA} por barbeiro</h2></div><div class="pb">${lineChart([{n:'Romário',v:P.SA.slice(0,P.F+1).map(x=>x.R),c:'#222222'},{n:'Bully',v:P.SA.slice(0,P.F+1).map(x=>x.B),c:'#3D6BE8'}],MES.slice(0,P.F+1),'Atendimentos por barbeiro no ano')}</div></div>
  </div>
  <p class="sub">Faturamento, ticket e forma de pagamento entram aqui quando o caixa do dia estiver sendo lançado. Hoje a análise usa a contagem de horários das agendas.</p>`}
 const segunda=s=>{const d=new Date(s+'T12:00:00'),w=(d.getDay()+6)%7;return addD(s,-w)};
