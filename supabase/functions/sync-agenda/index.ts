@@ -39,7 +39,10 @@ async function listar(token: string, cal: string) {
     const u = new URL(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal)}/events`);
     u.searchParams.set("maxResults", "2500");
     u.searchParams.set("timeMin", "2022-12-01T00:00:00Z");
-    u.searchParams.set("fields", "nextPageToken,items(status,summary,description,start,recurrence,recurringEventId)");
+    // singleEvents abre cada repetição (cliente de horário fixo) como um horário normal.
+    u.searchParams.set("singleEvents", "true");
+    u.searchParams.set("timeMax", new Date(Date.now() + 120 * 864e5).toISOString());
+    u.searchParams.set("fields", "nextPageToken,items(status,summary,description,start)");
     if (page) u.searchParams.set("pageToken", page);
     const r = await fetch(u, { headers: { Authorization: `Bearer ${token}` } });
     if (!r.ok) throw new Error(r.status === 404 || r.status === 403 ? "agenda não compartilhada com a conta de serviço" : `Google respondeu ${r.status}`);
@@ -69,7 +72,7 @@ type Ev = { t: number; d: string; h: string; b: string; summ: string; phone: str
 function parse(items: any[], b: string): Ev[] {
   const out: Ev[] = [];
   for (const it of items) {
-    if (it.status === "cancelled" || it.recurrence || it.recurringEventId || !it.start?.dateTime) continue;
+    if (it.status === "cancelled" || !it.start?.dateTime) continue;
     const { d, h } = local(it.start.dateTime);
     const summ = (it.summary ?? "").trim();
     const desc = String(it.description ?? "").replace(/<[^>]+>/g, " ");
